@@ -10,15 +10,45 @@ reliability, access lifecycle automation, monitoring, incident response and runb
 
 Architecture diagram and design decisions: [docs/architecture.md](docs/architecture.md)
 
-## Demo (2 minutes)
-<!-- Put your Loom/YouTube link here -->
-The same query, run by three people (`python scripts/masking_demo.py`, which impersonates each demo identity):
+## Demo: same query, three people
 
-| Person | `SELECT email, annual_revenue ...` |
-|--------|-------------------------------------------|
-| Analyst | `Access Denied` on raw PII; reads `marts.contacts_masked` instead: `3f2a9c...` (SHA-256), `XXXXXXX4821` |
-| Finance (Fine-Grained Reader on Email + Financial) | `aoife.murphy12@example.com`, `1250000.00` |
-| Contractor (no PII grant) | `Access Denied: ... policy tag` |
+`python scripts/masking_demo.py` impersonates each demo identity and runs the same query on raw Salesforce data.
+Real output from this project:
+
+```text
+=== ANALYST    - no PII grants on raw data
+  ACCESS DENIED -> User has neither fine-grained reader nor masked get permission to get data
+                   protected by policy tag "Data Sensitivity : Financial"
+
+=== FINANCE    - Fine-Grained Reader on Email + Financial
+  id                 | email                     | company           | annual_revenue
+  003000000000000000 | liam.tanaka0@example.com  | Nova Retail 30    | 305916547.31
+  003000000000000001 | mia.jensen1@example.com   | Iron Logistics 79 | 219688893.65
+
+=== CONTRACTOR - no PII grants
+  ACCESS DENIED -> ... protected by policy tag "Data Sensitivity : Financial"
+
+=== ANALYST reads the pseudonymised table instead (built by dbt as sa-dbt)
+  contact_id         | email_hash                               | phone_last4    | birth_year
+  003000000000000000 | 6d391e2be9619098ccfbb913cc9ea9bb3221da08 | XXXXXXXXXXX7520 | 1994-01-01
+```
+
+> BigQuery dynamic data masking requires a Google Cloud Organization; this project has none, so analysts get
+> pseudonymised data from the pipeline instead (see [docs/access-matrix.md](docs/access-matrix.md)). With an
+> Organization, `setup_policy_tags.py` creates query-time masking policies automatically.
+
+## Results so far
+
+| Area | Outcome |
+|------|---------|
+| Ingestion | Currently running on Fivetran-shaped seed data (`scripts/02_seed_fake_data.py`) while the Fivetran account is under review; Salesforce Developer org with sample data is ready to connect |
+| PII governance | Taxonomy with 8 policy tags; 11 PII columns protected; even the platform admin is denied raw PII |
+| Access lifecycle | Persona grants with approver, ticket and expiry; policy refusals (contractor > 30 days); offboarding with automatic re-scan proof; audit trail in `platform_ops.access_changes` |
+| Access review | First review found the default Compute service account holding project **Editor**; replaced with `roles/run.builder`, redeploy verified, finding closed |
+| dbt | 27 models and tests passing in prod, run as `sa-dbt` via impersonation (no keys) |
+| Data quality | 5 Dataplex scans (3 quality, 2 profile), PII columns excluded from scanning |
+| Monitoring | Hourly Cloud Run job + Cloud Scheduler; CRITICAL alerts emailed through Cloud Logging |
+| Incidents | 3 drills, each detected, fixed and written up: [untagged PII column](docs/postmortems/2026-12-13-untagged-pii-column.md), [duplicate load](docs/postmortems/2026-12-13-duplicate-opportunity-load.md), [lost pipeline access](docs/postmortems/2026-12-13-dbt-lost-raw-access.md) |
 
 ## What's in here
 
@@ -55,7 +85,7 @@ The same query, run by three people (`python scripts/masking_demo.py`, which imp
 | Salesforce pipelines (nice-to-have) | Fivetran Salesforce connector |
 
 ## Quick start
-Full beginner guide: see the build guide document. Short version (Google Cloud Shell):
+Short version (Google Cloud Shell):
 
 ```bash
 cp config.example.env config.env      # fill it in
