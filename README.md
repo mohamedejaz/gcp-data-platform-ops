@@ -50,6 +50,12 @@ Real output from this project:
 | Monitoring | Hourly Cloud Run job + Cloud Scheduler; CRITICAL alerts emailed through Cloud Logging |
 | Incidents | 3 drills, each detected, fixed and written up: [untagged PII column](docs/postmortems/2026-12-13-untagged-pii-column.md), [duplicate load](docs/postmortems/2026-12-13-duplicate-opportunity-load.md), [lost pipeline access](docs/postmortems/2026-12-13-dbt-lost-raw-access.md) |
 
+## Platform Health dashboard (Tableau)
+
+![Platform Health dashboard](docs/platform-health.png)
+
+Freshness vs SLA, alerts by check, Dataplex data quality (the red bar is the duplicate-load drill being caught), query cost per identity, and the full access audit trail.
+
 ## What's in here
 
 | Folder | What it does |
