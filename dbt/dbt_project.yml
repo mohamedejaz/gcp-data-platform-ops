@@ -1,0 +1,24 @@
+name: gcp_platform
+version: "1.0.0"
+config-version: 2
+profile: gcp_platform
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  gcp_platform:
+    +labels:
+      owner: data-platform
+      managed_by: dbt
+    staging:
+      # Views: always fresh, no storage cost, and PII masking on the raw
+      # columns is enforced automatically for anyone querying the view.
+      +schema: staging
+      +materialized: view
+    marts:
+      # Tables for fast BI. Marts are PII-free by design (data minimisation).
+      +schema: marts
+      +materialized: table

@@ -1,0 +1,4 @@
+# Data profile for salesforce.contact. Every PII column is excluded (protected by policy tags).
+samplingPercent: 100
+excludeFields:
+  fieldNames: [email, personal_email, phone, mobile_phone, first_name, last_name, name, birthdate, mailing_street]

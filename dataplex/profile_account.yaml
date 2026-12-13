@@ -1,0 +1,4 @@
+# Data profile for salesforce.account. Financial / phone columns excluded (protected by policy tags).
+samplingPercent: 100
+excludeFields:
+  fieldNames: [annual_revenue, phone]

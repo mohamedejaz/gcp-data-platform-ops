@@ -1,0 +1,8 @@
+config.env
+.git
+dbt/
+reports/
+docs/
+runbooks/
+drills/
+__pycache__/

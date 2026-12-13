@@ -1,0 +1,26 @@
+# Dataplex data quality rules for salesforce.account (non-PII columns only)
+samplingPercent: 100
+rules:
+  - name: id-not-null
+    column: id
+    dimension: COMPLETENESS
+    nonNullExpectation: {}
+  - name: id-unique
+    column: id
+    dimension: UNIQUENESS
+    uniquenessExpectation: {}
+  - name: name-present
+    column: name
+    dimension: COMPLETENESS
+    nonNullExpectation: {}
+    threshold: 0.99
+  - name: employees-sane
+    column: number_of_employees
+    dimension: VALIDITY
+    ignoreNull: true
+    rangeExpectation:
+      minValue: "0"
+      maxValue: "5000000"
+postScanActions:
+  bigqueryExport:
+    resultsTable: //bigquery.googleapis.com/projects/__PROJECT_ID__/datasets/platform_ops/tables/dq_results

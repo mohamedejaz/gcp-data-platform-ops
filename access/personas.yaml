@@ -1,0 +1,42 @@
+# =====================================================================
+#  ACCESS MATRIX  — what each job role ("persona") is allowed to see.
+#  bqaccess.py grants / revokes exactly this, nothing more.
+#
+#  datasets: READER = BigQuery Data Viewer, WRITER = Data Editor
+#  fine_grained_reader: policy tags this persona sees UNMASKED
+#  masked_reader:       policy tags this persona sees MASKED
+#  (a tag in neither list = "Access Denied" if they query that column)
+# =====================================================================
+
+personas:
+  analyst:
+    description: "Sales/marketing analyst. Works with customer data but never sees raw PII."
+    project_roles: [roles/bigquery.jobUser]
+    datasets: {"${RAW_DATASET}": READER, staging: READER, marts: READER}
+    fine_grained_reader: []
+    masked_reader: [Email, Phone, PersonName, DateOfBirth, Address, Financial]
+    max_days: 365
+
+  finance:
+    description: "Finance team. Needs real revenue figures and billing contact emails."
+    project_roles: [roles/bigquery.jobUser]
+    datasets: {"${RAW_DATASET}": READER, staging: READER, marts: READER}
+    fine_grained_reader: [Financial, Email]
+    masked_reader: [Phone, PersonName, DateOfBirth, Address]
+    max_days: 365
+
+  contractor:
+    description: "External contractor. Time-boxed, no PII at all (PII columns are denied)."
+    project_roles: [roles/bigquery.jobUser]
+    datasets: {"${RAW_DATASET}": READER, marts: READER}
+    fine_grained_reader: []
+    masked_reader: []
+    max_days: 30
+
+  platform_admin:
+    description: "Data platform engineer. Administers everything, but sees PII masked (least privilege)."
+    project_roles: [roles/bigquery.jobUser, roles/bigquery.resourceViewer]
+    datasets: {"${RAW_DATASET}": READER, staging: READER, marts: READER, platform_ops: WRITER}
+    fine_grained_reader: []
+    masked_reader: [Email, Phone, PersonName, DateOfBirth, Address, Financial]
+    max_days: 365

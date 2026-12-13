@@ -1,0 +1,21 @@
+# Dataplex data quality rules for salesforce.contact.
+# Deliberately uses only NON-PII columns: the Dataplex service agent has no
+# Fine-Grained Reader on PII tags (least privilege), so rules on email/phone would be denied.
+samplingPercent: 100
+rules:
+  - name: id-not-null
+    column: id
+    dimension: COMPLETENESS
+    nonNullExpectation: {}
+  - name: id-unique
+    column: id
+    dimension: UNIQUENESS
+    uniquenessExpectation: {}
+  - name: contact-linked-to-account
+    column: account_id
+    dimension: COMPLETENESS
+    nonNullExpectation: {}
+    threshold: 0.9
+postScanActions:
+  bigqueryExport:
+    resultsTable: //bigquery.googleapis.com/projects/__PROJECT_ID__/datasets/platform_ops/tables/dq_results

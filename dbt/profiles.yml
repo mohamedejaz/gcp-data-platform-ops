@@ -1,0 +1,26 @@
+# dev  = runs as YOU (your Cloud Shell login), writes to your own dbt_dev_* datasets
+# prod = runs as the sa-dbt service account via impersonation (no key file!)
+gcp_platform:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('PROJECT_ID') }}"
+      dataset: "dbt_dev"
+      location: "{{ env_var('BQ_LOCATION', 'europe-west1') }}"
+      threads: 4
+      priority: interactive
+      job_execution_timeout_seconds: 300
+      maximum_bytes_billed: 1000000000   # 1 GB guardrail per query
+    prod:
+      type: bigquery
+      method: oauth
+      impersonate_service_account: "sa-dbt@{{ env_var('PROJECT_ID') }}.iam.gserviceaccount.com"
+      project: "{{ env_var('PROJECT_ID') }}"
+      dataset: "analytics"
+      location: "{{ env_var('BQ_LOCATION', 'europe-west1') }}"
+      threads: 4
+      priority: interactive
+      job_execution_timeout_seconds: 600
+      maximum_bytes_billed: 5000000000   # 5 GB guardrail per query

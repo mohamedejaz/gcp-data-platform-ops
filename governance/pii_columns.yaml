@@ -1,0 +1,71 @@
+# =====================================================================
+#  PII CLASSIFICATION  — the "standard" the Data Governance team owns.
+#  The platform engineer (you) implements it with policy tags + masking.
+#
+#  Masking rules (BigQuery predefined expressions):
+#    SHA256                -> irreversible hash (still joinable)
+#    ALWAYS_NULL           -> returns NULL
+#    DEFAULT_MASKING_VALUE -> '' for strings, 0 for numbers, etc.
+#    LAST_FOUR_CHARACTERS  -> XXXXXX1234
+#    EMAIL_MASK            -> XXXXX@example.com
+#    DATE_YEAR_MASK        -> keeps only the year (1985-01-01)
+# =====================================================================
+
+taxonomy:
+  display_name: "Data Sensitivity"
+  description: "Company PII and sensitive-data classification. Owner: Data Governance. Admin: Data Platform."
+
+policy_tags:
+  - name: Restricted
+    description: "Highest sensitivity. Default: hidden."
+    children:
+      - name: Financial
+        description: "Revenue, salary, bank details."
+        masking: ALWAYS_NULL
+  - name: Confidential
+    description: "Personal data under GDPR."
+    children:
+      - name: Email
+        description: "Personal or work email address."
+        masking: SHA256
+      - name: Phone
+        description: "Phone / mobile numbers."
+        masking: LAST_FOUR_CHARACTERS
+      - name: PersonName
+        description: "First, last or full name of a person."
+        masking: DEFAULT_MASKING_VALUE
+      - name: DateOfBirth
+        description: "Birth dates."
+        masking: DATE_YEAR_MASK
+      - name: Address
+        description: "Street-level address."
+        masking: DEFAULT_MASKING_VALUE
+
+# Which columns get which tag. Tables are in the raw (Fivetran) dataset.
+# Columns that don't exist yet are skipped with a warning.
+columns:
+  - {table: contact, column: email,          tag: Email}
+  - {table: contact, column: phone,          tag: Phone}
+  - {table: contact, column: mobile_phone,   tag: Phone}
+  - {table: contact, column: first_name,     tag: PersonName}
+  - {table: contact, column: last_name,      tag: PersonName}
+  - {table: contact, column: name,           tag: PersonName}
+  - {table: contact, column: birthdate,      tag: DateOfBirth}
+  - {table: contact, column: mailing_street, tag: Address}
+  - {table: lead,    column: email,          tag: Email}
+  - {table: lead,    column: phone,          tag: Phone}
+  - {table: lead,    column: first_name,     tag: PersonName}
+  - {table: lead,    column: last_name,      tag: PersonName}
+  - {table: lead,    column: name,           tag: PersonName}
+  - {table: lead,    column: street,         tag: Address}
+  - {table: account, column: annual_revenue, tag: Financial}
+  - {table: account, column: phone,          tag: Phone}
+  - {table: contact, column: personal_email, tag: Email}
+
+# Pipelines that must read every protected column to do their job.
+# They get Fine-Grained Reader on all tags.
+#  - Fivetran MERGEs into tagged columns, so it fails without this (runbook RB-01).
+#  - sa-dbt reads raw PII to build the pseudonymised table marts.contacts_masked.
+system_readers:
+  - "serviceAccount:${FIVETRAN_SA}"
+  - "serviceAccount:sa-dbt@${PROJECT_ID}.iam.gserviceaccount.com"

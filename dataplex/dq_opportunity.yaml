@@ -1,0 +1,38 @@
+# Dataplex data quality rules for salesforce.opportunity
+samplingPercent: 100
+rules:
+  - name: id-not-null
+    column: id
+    dimension: COMPLETENESS
+    nonNullExpectation: {}
+    threshold: 1.0
+  - name: id-unique
+    column: id
+    dimension: UNIQUENESS
+    uniquenessExpectation: {}
+  - name: account-id-mostly-present
+    column: account_id
+    dimension: COMPLETENESS
+    nonNullExpectation: {}
+    threshold: 0.95
+  - name: amount-not-negative
+    column: amount
+    dimension: VALIDITY
+    ignoreNull: true
+    rangeExpectation:
+      minValue: "0"
+  - name: stage-present
+    column: stage_name
+    dimension: COMPLETENESS
+    nonNullExpectation: {}
+  - name: won-implies-closed
+    dimension: CONSISTENCY
+    rowConditionExpectation:
+      sqlExpression: "NOT (is_won AND NOT is_closed)"
+  - name: table-not-empty
+    dimension: VALIDITY
+    tableConditionExpectation:
+      sqlExpression: "COUNT(*) > 0"
+postScanActions:
+  bigqueryExport:
+    resultsTable: //bigquery.googleapis.com/projects/__PROJECT_ID__/datasets/platform_ops/tables/dq_results

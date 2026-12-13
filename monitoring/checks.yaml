@@ -1,0 +1,46 @@
+# What the platform monitor checks, and when it should shout.
+
+# Raw datasets fed by Fivetran (schema drift, volume, untagged-PII checks run on these)
+raw_datasets: ["${RAW_DATASET}"]
+
+# Freshness SLAs: alert if the newest _fivetran_synced is older than max_lag_hours
+freshness:
+  timestamp_column: _fivetran_synced
+  tables:
+    - {table: account,     max_lag_hours: 26}
+    - {table: contact,     max_lag_hours: 26}
+    - {table: opportunity, max_lag_hours: 26}
+
+# Volume anomaly: alert if a table's row count changes by more than this % between runs
+volume:
+  max_change_pct: 50
+  min_rows_for_check: 20   # ignore tiny tables
+
+# Column names that look like personal data. If such a column has NO policy tag -> CRITICAL.
+pii_name_patterns:
+  - email
+  - phone
+  - mobile
+  - birth
+  - first_name
+  - last_name
+  - street
+  - address
+  - postcode
+  - postal
+  - passport
+  - ssn
+  - iban
+  - salary
+  - revenue
+# Columns that match a pattern but are known to be safe
+pii_allowlist:
+  - "account.billing_address"   # compound field Fivetran may add; contains no data on its own
+  - "*.email_bounced_date"
+  - "*.email_bounced_reason"
+
+# Cost guardrails (GB billed). Regions to scan for query jobs.
+cost:
+  regions: ["${BQ_LOCATION}", "us"]
+  per_query_gb_alert: 10
+  daily_gb_alert: 50

@@ -1,0 +1,4 @@
+google-cloud-bigquery>=3.20
+google-cloud-datacatalog>=3.20
+google-cloud-bigquery-datapolicies>=0.6
+PyYAML>=6.0

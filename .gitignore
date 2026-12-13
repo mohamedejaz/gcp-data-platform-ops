@@ -1,0 +1,10 @@
+config.env
+*.json.key
+*-key.json
+reports/*.csv
+__pycache__/
+.venv/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+.user.yml

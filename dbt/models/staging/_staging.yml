@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: stg_salesforce__accounts
+    description: "One row per active Salesforce account."
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+  - name: stg_salesforce__contacts
+    description: "One row per active contact. Contains PII (protected by policy tags on the raw table)."
+    columns:
+      - name: contact_id
+        data_tests: [unique, not_null]
+  - name: stg_salesforce__opportunities
+    description: "One row per active opportunity."
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - relationships:
+              to: ref('stg_salesforce__accounts')
+              field: account_id
+              config:
+                severity: warn

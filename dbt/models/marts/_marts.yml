@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: dim_accounts
+    description: "Accounts with opportunity stats. PII-free."
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+  - name: fct_opportunities
+    description: "One row per opportunity. Partitioned by close month, clustered by account and stage."
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+  - name: mart_pipeline_monthly
+    description: "Pipeline and win rate by month, country and industry - feeds the Tableau sales dashboard."
+  - name: contacts_masked
+    description: "Pseudonymised contacts (hashed email, last-4 phone, birth year only, no names). Built in prod by sa-dbt."
+    columns:
+      - name: contact_id
+        data_tests: [unique, not_null]

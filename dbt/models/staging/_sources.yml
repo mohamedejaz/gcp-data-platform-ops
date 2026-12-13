@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: salesforce
+    description: "Raw Salesforce data loaded by Fivetran."
+    schema: "{{ env_var('RAW_DATASET', 'salesforce') }}"
+    loaded_at_field: _fivetran_synced
+    freshness:                       # `dbt source freshness` checks these
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 48, period: hour}
+    tables:
+      - name: account
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: contact
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: opportunity
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
